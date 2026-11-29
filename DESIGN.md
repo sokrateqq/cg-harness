@@ -114,3 +114,62 @@ y13  ↑↓ move · enter change · esc back
 - Draw the wordmark one `<Text color>` per glyph (or per run of equal color). The gradient goes by column, not per letter.
 - The glyphs used here (`▄ ▀ █ × · ↑ ↓ → ✓ ✗`) render reliably in Cascadia Mono. Do not add emoji or `✻`-style dingbats, which can render double-width.
 - The theme name for `config.json` is `zwilling-verlauf`.
+
+## Task panel (mod)
+
+A mod in the cg plugin draws inside the official Claude Code TUI. The chat keeps Claude Code's look. Ours is limited to a pane beside the chat and one row above the prompt. Both read only `.agents/tasks/*.md` (heading `# <id>: <title>`, `Implementer:`, `Status:`) and update on their own.
+
+### Pane
+
+Docked to the right of the transcript, 40 columns wide (the person can drag it). Claude Code docks a pane only in its fullscreen layout from 110 columns. Below that it sits inline above the prompt and shows the same tree.
+
+```
+y0   tasks  1 of 4 done
+y1
+y2   T1  config parser
+y3       sonnet · done
+y4   T2  launcher footer
+y5       neon · in progress     1 reassign
+y6   T3  settings screen
+y7       sonnet · fix (round 1) 2 reassign
+y8   T4  setup check
+y9       hydrogen · open        3 reassign
+```
+
+| Element              | Position      | Style                                    |
+| -------------------- | ------------- | ---------------------------------------- |
+| `tasks`              | x 1, y 0      | `fg`, bold                               |
+| `<d> of <n> done`    | after `tasks` | `dim`                                    |
+| Task id              | x 1           | `dim`                                    |
+| Task title           | x 5           | `fg`, cut off with `…` at the pane edge  |
+| Implementer · status | x 5, next row | implementer `dim`, status by state below |
+| `reassign` button    | right edge    | plain button, digit hotkey `1`-`9`       |
+
+Status colors (hierarchy by brightness, orange only where work is happening):
+
+| Status          | Color                  |
+| --------------- | ---------------------- |
+| `in progress`   | `orange`               |
+| `fix (round n)` | `orange`               |
+| `review`        | `fg`                   |
+| `open`          | `dim`                  |
+| `done`          | `faint`, the title too |
+
+- **reassign** shows on every task that is not `done`. Pressing it (click, or its digit while the pane has focus) submits the prompt ``Reassign task `<id>` to <target>.`` to Opus, where the target is the other side: `sonnet` → `neon`, `neon`/`hydrogen` → `sonnet`. The panel itself changes no file.
+- **Empty:** without `.agents/tasks/` or with no task in it, the pane shows one `dim` line: `no tasks yet · /cg:go plans them`.
+- **Opening:** at session start the pane opens unasked, which Claude Code honors from 144 columns (110 once the person has had it open). `/cg-panel` opens and closes it at any width (mod commands cannot contain `:`).
+
+### Row above the prompt
+
+One line, only while at least one task is not `done`:
+
+```
+cg  4 tasks · 1 at neon · 1 in fix · 1 open
+```
+
+- `cg` in `fg` bold, the rest `dim`, parts joined with `·`.
+- Parts in this order, each left out at zero: `<n> tasks` (`1 task`), `<k> at <implementer>` per implementer with a task `in progress`, `<r> in review`, `<f> in fix`, `<o> open`.
+
+### Setup check
+
+When the installed Claude Code is too old for mods, the setup check adds one `! claude <version> cannot run the cg panel (needs <min>), skills and /cg:go still work` line. The minimum version is pinned while building.
