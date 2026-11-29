@@ -4,8 +4,12 @@
 		"module": "nodenext",
 		"strict": true,
 		"noUncheckedIndexedAccess": true,
-		"noEmit": true,
-		"skipLibCheck": true
+		"skipLibCheck": true,
+		"rootDir": "src",
+		"outDir": "dist",
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true,
+		"types": ["node"]
 	},
 	"include": ["src"]
 }

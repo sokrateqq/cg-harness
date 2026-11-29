@@ -76,7 +76,7 @@ g: "▄▀▀▀▀"  "█  ▀█"  "▀▄▄▄▀"
 - **Keys:** `↑`/`↓` and `k`/`j` move and wrap around. `Enter` runs the item. `q` quits.
 - **Status line:** after `Enter` the footer shows the action in `dim` for about 2.6 s, then the key hints come back:
   - start: `→ launching claude with the cg plugin…`
-  - settings: `→ opening ~/.cg-harness/config.json`
+  - settings: `→ opening ~/.cg/config.json`
   - sync-skills: `→ syncing skills for claude and agy…`
   - setup check: `→ claude ✓  agy ✓  gh ✓  git ✓` (real results, `✗` for missing tools)
 - The settings description shows the live values from `config.json` (end mode, fix rounds).

@@ -8,7 +8,9 @@ The launcher's look and layout are specified in [DESIGN.md](DESIGN.md). Follow i
 
 ## Commands
 
-- `npm run check`: lint and format check (Biome). Must pass before every commit.
+- `npm run check`: Biome lint/format check and `tsc --noEmit`. Must pass before every commit.
+- `npm test`: unit tests (`node --test`).
+- `npm run build`: compile `src/` to `dist/`.
 - `npm run fix`: apply Biome format and lint fixes.
 
 ## Code rules
