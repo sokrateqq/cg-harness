@@ -74,12 +74,38 @@ g: "▄▀▀▀▀"  "█  ▀█"  "▀▄▄▄▀"
 - **Selected:** pill `<label>` starting at x 2, text `ink` and bold on `orange` background, one space of padding on each side.
 - **Idle:** label at x 3 in `dim`, so the text lines up with the label inside the pill.
 - **Keys:** `↑`/`↓` and `k`/`j` move and wrap around. `Enter` runs the item. `q` quits.
-- **Status line:** after `Enter` the footer shows the action in `dim` for about 2.6 s, then the key hints come back:
-  - start: `→ launching claude with the cg plugin…`
-  - settings: `→ opening ~/.cg/config.json`
-  - sync-skills: `→ syncing skills for claude and agy…`
-  - setup check: `→ claude ✓  agy ✓  gh ✓  git ✓` (real results, `✗` for missing tools)
+- **Status line:** after `Enter` the footer shows the result in `dim` for about 2.6 s, then the key hints come back:
+  - start: `→ launching claude with the cg plugin…`, then claude takes over the terminal.
+  - settings: no status line, opens the settings screen.
+  - sync-skills: `→ synced 12 skills for claude and agy`, followed by one `! <warning>` line per warning.
+  - setup check: `→ claude ✓  agy ✓  gh ✓  git ✓` (real results, `✗` for missing tools). Below it, each missing setup piece asks `<question> (y/n)` in `fg`, one at a time. The 2.6 s start after the last answer.
 - The settings description shows the live values from `config.json` (end mode, fix rounds).
+- `cg` syncs skills silently before the menu. Only its warnings show, as `! <warning>` lines above the launcher.
+
+## Settings screen
+
+Same header as the start screen. The rows replace the menu at y 5, one per setting, and work like Claude Code's `/config`.
+
+```
+y5   [ end mode ]   merge
+y6    fix rounds    2
+y7    orchestrator  opus
+y8    claude coder  sonnet
+y9    gemini coder  neon
+y10   gemini bulk   hydrogen
+y11
+y12  ↑↓ move · enter change · esc back
+```
+
+| Element | Position  | Style                                 |
+| ------- | --------- | ------------------------------------- |
+| Labels  | x 3       | same pill and idle states as the menu |
+| Values  | x 18      | `fg` when selected, `dim` otherwise   |
+| Footer  | x 2, y 12 | `faint` key hints                     |
+
+- **Keys:** `↑`/`↓` and `k`/`j` move and wrap around. `Enter`, `Space` and `→` cycle to the next value, `←` to the previous one. `Esc` or `q` goes back to the menu with `settings` selected.
+- Every change is saved to `~/.cg/config.json` right away. The file is only written on the first change.
+- The theme is not listed here, it lives only in `config.json`.
 
 ## Implementation notes (Ink)
 
