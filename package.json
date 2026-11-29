@@ -9,12 +9,17 @@
 		"url": "git+https://github.com/sokrateqq/cg-harness.git"
 	},
 	"scripts": {
-		"check": "biome check",
-		"fix": "biome check --write"
+		"build": "tsc",
+		"check": "biome check && tsc --noEmit",
+		"fix": "biome check --write",
+		"test": "node --test src/*.test.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.9",
 		"@types/node": "^26.6.11",
 		"typescript": "^7.0.2"
+	},
+	"bin": {
+		"cg": "dist/cli.js"
 	}
 }
