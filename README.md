@@ -1,182 +1,234 @@
+<p align="center">
+  <img src="assets/cg-wordmark.svg" alt="cg" width="176">
+</p>
+
+<p align="center">
+  <strong>Claude and Gemini, one team, inside the official Claude Code.</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/status-work_in_progress-D97757" alt="status: work in progress">
+  <img src="https://img.shields.io/badge/claude_code-2.1.332+-847ACE" alt="Claude Code 2.1.332+">
+  <img src="https://img.shields.io/badge/node-24-4796E4" alt="node 24">
+  <img src="https://img.shields.io/badge/license-MIT-7A7A7A" alt="license MIT">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#using-cggo">Using /cg:go</a> ·
+  <a href="#the-cg-launcher">Launcher</a> ·
+  <a href="#task-panel">Task panel</a> ·
+  <a href="#reference">Reference</a>
+</p>
+
 # cg-harness
 
-![cg wordmark: half-block letters with a gradient from Claude orange to Gemini blue](assets/cg-wordmark.svg)
+Opus plans the work. Sonnet subagents and Gemini (through Google's official `agy` CLI) code it in parallel git worktrees. Opus reviews and merges.
 
-Claude and Gemini work together inside the unmodified official Claude Code. Opus orchestrates, Sonnet subagents and Gemini (through Google's official `agy` CLI) code in parallel git worktrees, and Opus reviews and merges the result.
+Everything runs in the unmodified Claude Code. This project only ships a plugin and a small launcher. It never talks to a model and never touches credentials: everyone uses their own subscriptions.
 
-The project ships only a Claude Code plugin (skills and a mod with a task panel) and the `cg` launcher. It never talks to a model itself and never touches credentials. Everyone uses their own subscriptions.
+> [!NOTE]
+> **Gemini is switched off for now.** It stays off until Google confirms that calling `agy` from other tools is allowed (expected early December 2026). Until then Sonnet takes all Gemini roles.
+>
+> The repo is private and not on npm yet, so install from source.
 
-## Status
+## Quick start
 
-- **Gemini is disabled for now.** It stays off until Google confirms that calling `agy` from other tools is allowed (announcement expected early December 2026). Until then Sonnet takes all Gemini roles, including cross-reviews. The Gemini settings are stored but have no effect yet.
-- **Private repo, not on npm yet.** Install from source (see [Install](#install)). Once published, `npm install -g cg-harness` replaces the clone and build steps.
-
-## How it works
-
-| Role         | Who              | Job                                                     |
-| ------------ | ---------------- | ------------------------------------------------------- |
-| Orchestrator | Opus             | Clarifies, plans, splits into packages, reviews, merges |
-| Coder        | Sonnet subagents | Implement packages, one git worktree each               |
-| Coder        | Gemini via `agy` | Same, in parallel with Sonnet (disabled for now)        |
-
-A task is split into small packages. Each package is a Markdown file in `.agents/tasks/`, built on its own branch `cg/<id>` in its own worktree under `.agents/worktrees/<id>`. Opus reviews every package, sends findings back to the author for a limited number of fix rounds, and merges approved packages.
-
-What is in the repo:
-
-| Part          | Where     | What it does                                                                                                               |
-| ------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `cg` launcher | `src/`    | Terminal menu: starts Claude Code with the plugin, settings, skill sync, setup check                                       |
-| `cg` plugin   | `plugin/` | Skills `/cg:go`, `/cg:grilling`, `/cg:spec-driven-development`, `/cg:planning-and-task-breakdown`, plus the task panel mod |
-
-## Requirements
-
-| Tool        | Version / notes                                                                                  |
-| ----------- | ------------------------------------------------------------------------------------------------ |
-| Node.js     | 24 (what CI runs on; `package.json` sets no `engines` field)                                     |
-| Claude Code | `claude` on the PATH. The task panel needs 2.1.332 or newer, skills and `/cg:go` work without it |
-| `agy`       | On the PATH and logged in once interactively. Not used until Gemini is enabled                   |
-| `git`       | Always (worktrees, and `cg skills add` clones with it)                                           |
-| `gh`        | Only for the `pr` end mode                                                                       |
-
-The 2.1.332 minimum is the version the panel was built and tested on. It is not confirmed to be the oldest that runs mods.
-
-## Install
+You need Node 24, Claude Code, `git`, and `agy` logged in once. `gh` only for the `pr` end mode.
 
 ```sh
 git clone https://github.com/sokrateqq/cg-harness.git
 cd cg-harness
-npm install
-npm run build
-npm link
+npm install && npm run build && npm link
 ```
 
-`npm link` puts `cg` (`dist/cli.js`) on the PATH. Keep the clone where it is: the launcher loads the plugin from the `plugin/` folder next to `dist/`. After pulling changes, run `npm run build` again.
+Then, in any project:
 
-Then run `cg` in any project and pick `setup check` once.
+1. Run `cg` and pick **setup check** once.
+2. Pick **start**. Claude Code opens with the plugin.
+3. Type `/cg:go <what you want built>`.
 
-## The `cg` launcher
+Keep the clone where it is: the launcher loads the plugin from it. After pulling changes, run `npm run build` again. Once published, `npm install -g cg-harness` replaces all of this.
 
-`cg` opens a menu. Move with the arrow keys or `k`/`j`, select with `enter`, quit with `q`. Before the menu appears it syncs skills silently and prints only warnings as `! <warning>` lines.
+## How it works
 
-| Entry         | What it does                                                                                                                                                                         |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `start`       | Runs `claude --model <orchestrator> --plugin-dir <clone>/plugin` in the current directory. `cg` hands over the terminal and exits with Claude Code's exit code                       |
-| `settings`    | Opens the settings screen: `enter`, `space` or `right` changes a value to the next one, `left` to the previous one, `esc` or `q` goes back. Every change is saved right away         |
-| `sync-skills` | Links and copies shared skills for Claude and agy (see [`~/.cg/` layout](#cg-layout)) and shows how many skills were synced, plus warnings                                           |
-| `setup check` | Shows which of `claude`, `agy`, `gh`, `git` are on the PATH, warns when Claude Code is too old for the panel, then offers the missing setup pieces below, one at a time (`y` or `n`) |
-
-The setup check offers these fixes, each only when it is missing:
-
-1. Create an empty `~/.cg/AGENTS.md`.
-2. Add `@~/.cg/AGENTS.md` to the top of `~/.claude/CLAUDE.md`.
-3. Add `@[shared](~/.cg/AGENTS.md)` to the top of `~/.gemini/AGENTS.md`.
-4. Add `~/.cg/skills.json` (as an absolute path) to `inherits` in `~/.gemini/config/skills.json`.
-
-It does not check that `agy` is logged in.
-
-### Terminal commands
-
-| Command                                | What it does                                                                           |
-| -------------------------------------- | -------------------------------------------------------------------------------------- |
-| `cg`                                   | Opens the menu                                                                         |
-| `cg sync-skills`                       | Same as the menu entry; prints `synced <n> skills for claude and agy` and any warnings |
-| `cg skills add <github-url> [--force]` | Installs skills from a GitHub repo or folder into `~/.cg/skills/`, then syncs          |
-| `cg skills remove <name>`              | Deletes `~/.cg/skills/<name>`, then syncs                                              |
-
-Any other command prints the usage and exits with code 1.
-
-`cg skills add`:
-
-- Accepts `github.com/<owner>/<repo>` (with or without `https://` or `.git`) and `.../tree/<branch>[/<folder>]`. A branch name must not contain `/`.
-- Shallow-clones the repo into a temp folder and finds every `SKILL.md` in it. With more than one, you pick by number (`1,3` or `all`).
-- For each skill it shows the description and all files, marks script files with `! <file>  (script)`, and asks `install? (y/n)`. Read it before you say yes.
-- A skill that is already installed is skipped unless you pass `--force`.
-
-## `~/.cg/` layout
-
-```
-~/.cg/
-  config.json   settings, created on the first change in the settings screen
-  AGENTS.md     rules shared by Claude and agy
-  skills/       your shared skills, one folder each (filled by `cg skills add`)
-  skills.json   generated for agy on every sync, do not edit
+```mermaid
+flowchart LR
+  you([You]) -->|/cg:go task| opus[Opus<br/>plans · reviews · merges]
+  opus -->|package| sonnet[Sonnet subagents]
+  opus -->|package| gemini[Gemini via agy]
+  sonnet -->|branch cg/id| opus
+  gemini -->|branch cg/id| opus
 ```
 
-One place for rules and skills, picked up by both tools:
+| Who              | Job                                                     |
+| ---------------- | ------------------------------------------------------- |
+| Opus             | Clarifies, plans, splits into packages, reviews, merges |
+| Sonnet subagents | Code packages, one git worktree each                    |
+| Gemini via `agy` | Same, in parallel with Sonnet, and cross-reviews (off)  |
 
-| What                                          | Claude Code                                                    | agy                                                                                                    |
-| --------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Rules                                         | `~/.claude/CLAUDE.md` imports `@~/.cg/AGENTS.md`               | `~/.gemini/AGENTS.md` includes `@[shared](~/.cg/AGENTS.md)`                                            |
-| Skills in `~/.cg/skills/`                     | Junctions `~/.claude/skills/<name>`, dangling ones are removed | Listed in `~/.cg/skills.json`, which `~/.gemini/config/skills.json` inherits                           |
-| Your own Claude skills in `~/.claude/skills/` | Unchanged                                                      | Listed in `~/.cg/skills.json` as well                                                                  |
-| Skills of enabled Claude plugins              | Unchanged                                                      | Real copies in `~/.gemini/skills/<name>`, each marked with a `.cg-source` file holding the source path |
-
-Details of the sync:
-
-- Existing paths that cg does not manage are never overwritten. They are skipped with a warning.
-- Copies in `~/.gemini/skills/` are removed again when the plugin is disabled or its path changes. Only folders with a `.cg-source` marker are touched.
-- agy has a built-in `/grill-me` that cannot be shadowed, so a skill named `grill-me` is copied as `grill-me-matt`.
-- Project skills: if the current folder has `.agents/skills/` and no `.claude/skills`, the sync links `.claude/skills` to it. A real `.claude/skills` folder is left alone with a warning.
-- Skills of the `cg` plugin itself are loaded by `start` through `--plugin-dir`, not through this sync.
-
-## Config reference
-
-Settings live in `~/.cg/config.json`. A missing file, a missing field or an invalid value means the default. The launcher reads `orchestrator`; `/cg:go` reads the rest.
-
-| Field          | Settings label  | Values                    | Default            | Meaning                                                           |
-| -------------- | --------------- | ------------------------- | ------------------ | ----------------------------------------------------------------- |
-| `endMode`      | `end mode`      | `merge`, `pr`             | `merge`            | `merge`: merge into the current branch. `pr`: open one PR         |
-| `fixRounds`    | `fix rounds`    | `0` to `5`                | `2`                | Fix rounds per package before Opus decides itself                 |
-| `orchestrator` | `orchestrator`  | `opus`, `sonnet`          | `opus`             | Model `start` passes to `claude --model`                          |
-| `claudeCoder`  | `claude coder`  | `sonnet`, `opus`, `haiku` | `sonnet`           | Model for Claude coder subagents                                  |
-| `claudeAgents` | `claude agents` | integer, 1 or more        | `3`                | Most Claude subagents running at once                             |
-| `geminiAgents` | `gemini agents` | integer, 1 or more        | `2`                | Most agy runs at once                                             |
-| `geminiCoder`  | `gemini coder`  | `neon`, `hydrogen`        | `neon`             | agy model for code packages and cross-reviews                     |
-| `geminiBulk`   | `gemini bulk`   | `hydrogen`, `neon`        | `hydrogen`         | agy model for bulk packages: boilerplate, tests, search           |
-| `theme`        | none            | `zwilling-verlauf`        | `zwilling-verlauf` | Launcher theme. Only one exists. Not shown in the settings screen |
-
-- The Gemini slugs `neon` and `hydrogen` are placeholders until `agy models` names the real ones. The `gemini` fields have no effect while Gemini is disabled.
-- `claudeAgents` has no upper limit. In the settings screen `right` adds one and `left` subtracts one, never below 1.
-- The settings screen rewrites the whole file with the known fields only. The file is first written on the first change.
+Each package is a small Markdown file in `.agents/tasks/`. It is built on its own branch `cg/<id>` in its own worktree. Findings go back to the author for a few fix rounds, then Opus merges.
 
 ## Using `/cg:go`
-
-Start Claude Code with `cg` (`start`) and run:
 
 ```
 /cg:go <task>
 ```
 
-Only you can start it; Claude does not invoke it on its own. The project's own `AGENTS.md` or `CLAUDE.md` and anything you say win over the skill, for example a different merge style.
+1. **Check.** Stops if the folder is not a git repo or has uncommitted changes.
+2. **Plan.** Unclear tasks get a few questions first. Big features get a spec and a plan.
+3. **Build.** Packages run in parallel, each in its own worktree.
+4. **Review.** A cross-review by the other side, then Opus reads every diff and runs the tests.
+5. **Fix.** Findings go back to the author, up to `fixRounds` rounds.
+6. **Merge.** Approved packages are merged, worktrees and branches removed.
 
-1. **Preflight.** It stops and asks if the folder is not a git repo (offers `git init`) or has uncommitted changes (it never stashes or commits them). Without a task and with unfinished packages in `.agents/tasks/`, it offers to resume them. It adds `.agents/tasks/` and `.agents/worktrees/` to the repo's `info/exclude` (not `.gitignore`).
-2. **Clarify and plan.** An unclear task goes through `cg:grilling` first. A large feature goes through `cg:spec-driven-development` and `cg:planning-and-task-breakdown`, with the spec saved as `.agents/tasks/spec.md` and the plan as `.agents/tasks/plan.md`. Opus writes the package files `.agents/tasks/<nn>-<slug>.md`, orders them so independent ones run first, shows the list, and starts.
-3. **Dispatch.** For each package whose prerequisites are merged: create the worktree `.agents/worktrees/<id>` on branch `cg/<id>`, set `Status: in progress`, start the implementer in the background. Sonnet packages run as subagents with the `claudeCoder` model, at most `claudeAgents` at once.
-4. **Review.** A cross-review by the other side (a fresh Sonnet subagent for now), then Opus reads the diff, checks the acceptance criteria and runs the package's test command.
-5. **Fix loop.** Findings go back to the original author for up to `fixRounds` rounds. After that Opus fixes it or cuts the package anew.
-6. **Merge.** Approved packages are merged with `git merge --no-ff cg/<id>`. The package is set to `done`, its worktree and branch are removed, the package file stays. At the end it runs the project's full check once and gives a summary.
+| End mode | Result                                                       |
+| -------- | ------------------------------------------------------------ |
+| `merge`  | Merged into your current branch. Nothing is pushed           |
+| `pr`     | Merged into a branch `cg/<task-slug>`, pushed, one PR opened |
 
-Mechanical merge conflicts are resolved by Opus. Conflicts that touch what the code does are put to you first.
+<details>
+<summary>Details</summary>
 
-End modes:
+- Only you start it, Claude never runs it on its own. Your project's `AGENTS.md` or `CLAUDE.md` and anything you say win over the skill.
+- Uncommitted changes are never stashed or committed for you. Without a task, it offers to resume unfinished packages.
+- `.agents/tasks/` and `.agents/worktrees/` go into the repo's `info/exclude`, not `.gitignore`.
+- Big features: the spec lands in `.agents/tasks/spec.md`, the plan in `.agents/tasks/plan.md`.
+- Sonnet packages use the `claudeCoder` model, at most `claudeAgents` at once.
+- Merges use `git merge --no-ff`. Mechanical conflicts Opus resolves itself, real ones it asks you about.
+- Package files stay with `Status: done`. At the end the project's full check runs once.
+- If the Claude limit is hit, it stops. Run `/cg:go` again after the reset, the state is in `.agents/tasks/`.
+- No commit or PR gets a `Co-Authored-By` or other agent attribution.
 
-| Mode    | Result                                                                                                                       |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `merge` | Packages are merged into the base branch in the main checkout. Nothing is pushed                                             |
-| `pr`    | Packages are merged into a collect branch `cg/<task-slug>`. At the end it is pushed and one PR is opened with `gh pr create` |
+</details>
 
-If the Claude limit is reached, `/cg:go` stops. The state lives in `.agents/tasks/`, so run `/cg:go` again after the reset. No commit, merge commit or PR gets a `Co-Authored-By` or other agent attribution.
+## The `cg` launcher
 
-### Task file format
+`cg` opens a small menu. Arrow keys or `j`/`k` to move, `enter` to select, `q` to quit. Before the menu it syncs skills quietly and shows only warnings.
 
-One file per package, `.agents/tasks/<nn>-<slug>.md`, numbered on from the highest existing number:
+| Entry         | What it does                                                                      |
+| ------------- | --------------------------------------------------------------------------------- |
+| `start`       | Starts `claude` with the `cg` plugin and your orchestrator model                  |
+| `settings`    | Change settings, saved right away                                                 |
+| `sync-skills` | Shares your skills between Claude Code and agy                                    |
+| `setup check` | Shows which of `claude`, `agy`, `gh`, `git` are installed and fixes missing setup |
+
+From the terminal:
+
+| Command                                | What it does                                     |
+| -------------------------------------- | ------------------------------------------------ |
+| `cg`                                   | Opens the menu                                   |
+| `cg sync-skills`                       | Same as the menu entry                           |
+| `cg skills add <github-url> [--force]` | Installs skills from GitHub into `~/.cg/skills/` |
+| `cg skills remove <name>`              | Removes a skill from `~/.cg/skills/`             |
+
+<details>
+<summary>What setup check fixes</summary>
+
+Each fix is offered only when missing, one at a time with `y`/`n`:
+
+1. Create an empty `~/.cg/AGENTS.md`.
+2. Add `@~/.cg/AGENTS.md` to the top of `~/.claude/CLAUDE.md`.
+3. Add `@[shared](~/.cg/AGENTS.md)` to the top of `~/.gemini/AGENTS.md`.
+4. Add `~/.cg/skills.json` (absolute path) to `inherits` in `~/.gemini/config/skills.json`.
+
+It also warns when Claude Code is too old for the task panel. It does not check that `agy` is logged in.
+
+</details>
+
+<details>
+<summary>How <code>cg skills add</code> works</summary>
+
+- Takes `github.com/<owner>/<repo>` (with or without `https://` or `.git`) or `.../tree/<branch>[/<folder>]`. Branch names must not contain `/`.
+- Shallow-clones into a temp folder and finds every `SKILL.md`. With more than one, pick by number (`1,3` or `all`).
+- Shows each skill's description and files, marks scripts with `! <file>  (script)`, and asks `install? (y/n)`. Read it before you say yes.
+- An installed skill is skipped unless you pass `--force`. Afterwards it syncs.
+
+</details>
+
+## Task panel
+
+A pane beside the chat lists every task with its implementer and status, plus `<d> of <n> done`. A row above the prompt sums it up:
+
+```
+cg  4 tasks · 1 at neon · 1 in fix · 1 open
+```
+
+- **Reassign:** every open task has a button (or digit `1` to `9`) that asks Opus to move it to the other side.
+- **Toggle:** `/cg-panel` opens and closes the pane.
+- **Width:** it docks beside the chat in Claude Code's fullscreen layout and opens on its own from 144 columns (110 once you have had it open).
+
+<details>
+<summary>Details</summary>
+
+- Reads only `.agents/tasks/*.md` (heading, `Implementer:`, `Status:`), every 2 seconds. It changes no file.
+- Colors: `in progress` and `fix (round n)` orange, `review` bright, `open` dim, `done` faint.
+- Reassign sends ``Reassign task `<id>` to <target>.`` `sonnet` goes to `neon`, `neon` and `hydrogen` go to `sonnet`. While Gemini is off, Opus gives packages to Sonnet anyway.
+- The row above the prompt shows while at least one task is not done. Parts with zero are left out.
+- Needs Claude Code 2.1.332 or newer, the version it was built and tested on. Older versions get a warning in setup check. Skills and `/cg:go` work either way.
+- The exact look is in [DESIGN.md](DESIGN.md).
+
+</details>
+
+## Reference
+
+### Config
+
+`~/.cg/config.json`. A missing file, field or invalid value means the default. The file is written on the first change in **settings**.
+
+| Field          | Values                    | Default    | Meaning                                       |
+| -------------- | ------------------------- | ---------- | --------------------------------------------- |
+| `endMode`      | `merge`, `pr`             | `merge`    | Merge locally or open one PR                  |
+| `fixRounds`    | `0` to `5`                | `2`        | Fix rounds per package before Opus decides    |
+| `orchestrator` | `opus`, `sonnet`          | `opus`     | Model `start` passes to `claude --model`      |
+| `claudeCoder`  | `sonnet`, `opus`, `haiku` | `sonnet`   | Model for Claude coder subagents              |
+| `claudeAgents` | integer, 1 or more        | `3`        | Most Claude subagents at once                 |
+| `geminiAgents` | integer, 1 or more        | `2`        | Most agy runs at once                         |
+| `geminiCoder`  | `neon`, `hydrogen`        | `neon`     | agy model for code packages and cross-reviews |
+| `geminiBulk`   | `hydrogen`, `neon`        | `hydrogen` | agy model for bulk work: boilerplate, tests   |
+| `theme`        | `zwilling-verlauf`        | same       | Launcher theme, only in the file              |
+
+The Gemini slugs are placeholders until `agy models` names the real ones.
+
+### `~/.cg/` and skill sharing
+
+```
+~/.cg/
+  config.json   settings
+  AGENTS.md     rules shared by Claude and agy
+  skills/       your shared skills, one folder each
+  skills.json   generated for agy on every sync
+```
+
+| What                      | Claude Code                        | agy                                                     |
+| ------------------------- | ---------------------------------- | ------------------------------------------------------- |
+| Rules                     | `~/.claude/CLAUDE.md` imports them | `~/.gemini/AGENTS.md` includes them                     |
+| `~/.cg/skills/`           | Linked into `~/.claude/skills/`    | Listed in `skills.json`, inherited by agy's config      |
+| `~/.claude/skills/`       | Unchanged                          | Listed in `skills.json` as well                         |
+| Skills of enabled plugins | Unchanged                          | Copied to `~/.gemini/skills/`, marked with `.cg-source` |
+
+<details>
+<summary>Sync details</summary>
+
+- Paths cg does not manage are never overwritten, only skipped with a warning.
+- Copies in `~/.gemini/skills/` are removed when the plugin is disabled or moves. Only folders with a `.cg-source` marker are touched.
+- agy has a built-in `/grill-me`, so a skill named `grill-me` is copied as `grill-me-matt`.
+- If the current folder has `.agents/skills/` and no `.claude/skills`, the sync links them.
+- The `cg` plugin itself is loaded by `start`, not by the sync.
+
+</details>
+
+### Task file
+
+One file per package, `.agents/tasks/<nn>-<slug>.md`:
 
 ```md
 # <id>: <title>
 
 Implementer: neon | hydrogen | sonnet
-Skills: <skills the implementer loads, e.g. tdd, ponytail>
-Goal: <what this package delivers and why, plus any package it builds on>
+Skills: <e.g. tdd, ponytail>
+Goal: <what this package delivers and why>
 Files: <files it will likely touch>
 Acceptance criteria:
 
@@ -186,40 +238,13 @@ Test command: <command that proves the criteria>
 Status: open | in progress | review | fix (round n) | done
 ```
 
-The task panel reads only the heading, `Implementer:` and `Status:`.
-
-## Task panel
-
-A mod in the plugin draws a pane beside the chat and one row above the prompt. Both read `.agents/tasks/*.md` and refresh every 2 seconds. The panel changes no file.
-
-The pane lists every task with its id, title, implementer and status, and the count `<d> of <n> done` at the top. Tasks are sorted by id. Status colors: `in progress` and `fix (round n)` orange, `review` bright, `open` dim, `done` faint. Without tasks it shows `no tasks yet · /cg:go plans them`.
-
-Every task that is not `done` has a `reassign` button. Click it, or press its digit `1` to `9` while the pane has focus. That sends Opus the prompt ``Reassign task `<id>` to <target>.``, where the target is the other side: `sonnet` becomes `neon`, `neon` and `hydrogen` become `sonnet`. While Gemini is disabled, Opus gives packages to Sonnet anyway.
-
-The row above the prompt shows only while at least one task is not `done`:
-
-```
-cg  4 tasks · 1 at neon · 1 in fix · 1 open
-```
-
-Parts are `<n> tasks`, `<k> at <implementer>` (per implementer with a task in progress), `<r> in review`, `<f> in fix` and `<o> open`. A part with zero is left out.
-
-Commands and layout:
-
-- `/cg-panel` opens and closes the pane at any width.
-- The pane opens on its own at session start, 40 columns wide (you can drag it).
-- Claude Code docks the pane beside the transcript only in its fullscreen layout, and honors the automatic opening from 144 columns (110 once you have had it open). On narrower terminals the same tree sits inline above the prompt.
-- It needs Claude Code 2.1.332 or newer. With an older version the setup check warns, and skills and `/cg:go` still work.
-
-The exact look is specified in [DESIGN.md](DESIGN.md).
-
 ## Development
 
 ```sh
-npm run check   # Biome lint/format check and tsc --noEmit, must pass before every commit
+npm run check   # Biome + tsc --noEmit, must pass before every commit
 npm test        # unit tests
 npm run build   # compile src/ to dist/
-npm run fix     # apply Biome format and lint fixes
+npm run fix     # apply Biome fixes
 ```
 
 Rules for contributors and agents are in [AGENTS.md](AGENTS.md).
