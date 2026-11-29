@@ -23,6 +23,9 @@ async function startClaude(model: string): Promise<number> {
 	if (fs.existsSync(pluginDir)) args.push("--plugin-dir", pluginDir);
 	// Ctrl+C belongs to claude now; without this, cg would die and orphan it.
 	process.on("SIGINT", () => {});
+	// Ink stops listening but never stops reading stdin, so cg would keep
+	// swallowing every keypress meant for claude.
+	process.stdin.destroy();
 	// Node refuses to spawn .cmd/.bat without a shell, and the shell needs quotes.
 	const child = /\.(cmd|bat)$/i.test(bin)
 		? spawn([bin, ...args].map((s) => `"${s}"`).join(" "), {

@@ -39,6 +39,7 @@ const fields: [keyof Config, string][] = [
 	["fixRounds", "fix rounds"],
 	["orchestrator", "orchestrator"],
 	["claudeCoder", "claude coder"],
+	["claudeAgents", "claude agents"],
 	["geminiCoder", "gemini coder"],
 	["geminiBulk", "gemini bulk"],
 ];
@@ -136,11 +137,16 @@ function App() {
 	function change(step: number): void {
 		const [key] = fields[cursor] ?? [];
 		if (!key) return;
-		const values = choices[key] as readonly Config[keyof Config][];
-		const next =
-			values[
-				(values.indexOf(config[key]) + step + values.length) % values.length
-			];
+		let next: Config[keyof Config] | undefined;
+		if (key === "claudeAgents") {
+			next = Math.max(1, config.claudeAgents + step);
+		} else {
+			const values = choices[key] as readonly Config[keyof Config][];
+			next =
+				values[
+					(values.indexOf(config[key]) + step + values.length) % values.length
+				];
+		}
 		const updated = { ...config, [key]: next };
 		setConfig(updated);
 		saveConfig(updated);
