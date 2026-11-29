@@ -17,7 +17,7 @@ export const choices = {
 
 export type Config = {
 	-readonly [K in keyof typeof choices]: (typeof choices)[K][number];
-} & { claudeAgents: number };
+} & { claudeAgents: number; geminiAgents: number };
 
 const defaults: Config = {
 	endMode: "merge",
@@ -27,6 +27,7 @@ const defaults: Config = {
 	claudeAgents: 3,
 	geminiCoder: "neon",
 	geminiBulk: "hydrogen",
+	geminiAgents: 2,
 	theme: "zwilling-verlauf",
 };
 
@@ -41,9 +42,11 @@ export function loadConfig(file = configFile): Config {
 			Object.assign(config, { [key]: raw[key] });
 		}
 	}
-	const agents = raw.claudeAgents;
-	if (typeof agents === "number" && Number.isInteger(agents) && agents >= 1) {
-		config.claudeAgents = agents;
+	for (const key of ["claudeAgents", "geminiAgents"] as const) {
+		const agents = raw[key];
+		if (typeof agents === "number" && Number.isInteger(agents) && agents >= 1) {
+			config[key] = agents;
+		}
 	}
 	return config;
 }

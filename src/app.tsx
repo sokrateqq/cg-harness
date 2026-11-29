@@ -48,6 +48,7 @@ const fields: [keyof Config, string][] = [
 	["claudeAgents", "claude agents"],
 	["geminiCoder", "gemini coder"],
 	["geminiBulk", "gemini bulk"],
+	["geminiAgents", "gemini agents"],
 ];
 
 function Header() {
@@ -145,8 +146,8 @@ function App() {
 		const [key] = fields[cursor] ?? [];
 		if (!key) return;
 		let next: Config[keyof Config] | undefined;
-		if (key === "claudeAgents") {
-			next = Math.max(1, config.claudeAgents + step);
+		if (key === "claudeAgents" || key === "geminiAgents") {
+			next = Math.max(1, config[key] + step);
 		} else {
 			const values = choices[key] as readonly Config[keyof Config][];
 			next =

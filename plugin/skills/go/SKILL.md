@@ -18,9 +18,10 @@ Read `~/.cg/config.json`. Missing file or field means the default:
 | `endMode`      | `merge`    | `merge`: merge into the current branch. `pr`: open one PR.     |
 | `fixRounds`    | `2`        | Fix rounds per package before you decide yourself.             |
 | `claudeCoder`  | `sonnet`   | Model for Claude coder subagents.                              |
-| `claudeAgents` | `3`        | Most Claude subagents running at once (agy runs do not count). |
+| `claudeAgents` | `3`        | Most Claude subagents running at once.                         |
 | `geminiCoder`  | `neon`     | agy model for code packages and cross-reviews.                 |
 | `geminiBulk`   | `hydrogen` | agy model for bulk packages: boilerplate, tests, search.       |
+| `geminiAgents` | `2`        | Most agy runs at once, cross-reviews included.                 |
 
 The project's own rules (`AGENTS.md`, `CLAUDE.md`) and anything the user says win over this skill, for example a different merge style or keeping branches.
 
@@ -50,9 +51,9 @@ For each package whose prerequisites are merged:
 2. Set `Status: in progress`.
 3. Start the implementer in the background:
    - **sonnet:** an Agent with `model: <claudeCoder>` and `run_in_background: true`, using the coder prompt below. Never more than `claudeAgents` at once; queue the rest.
-   - **neon / hydrogen:** run directly with Bash in the background, without a Claude subagent around it:
-     `cd .agents/worktrees/<id> && agy -p "Implement <absolute path of the package file>. Run its test command, commit, report the result." --model <geminiCoder|geminiBulk> --dangerously-skip-permissions`
-     Only ever inside a worktree. If agy reports an exhausted quota or does not start, give the package to `sonnet` and update `Implementer:`.
+   - **neon / hydrogen:** run directly with Bash in the background (`run_in_background: true`), without a Claude subagent around it. Never more than `geminiAgents` agy runs at once; queue the rest. You are notified when it exits and its output is the report, so do not poll. Use a subshell so your own working directory does not move, and put the flags before `-p`:
+     `(cd <absolute path of the worktree> && agy --model <geminiCoder|geminiBulk> --dangerously-skip-permissions -p "Implement <absolute path of the package file>. Work only in this directory and follow its AGENTS.md / CLAUDE.md. Load the skills listed under Skills. Run the test command, then commit on cg/<id> without Co-Authored-By or other agent attribution. Do not ask questions: decide and say what you assumed. Report what you changed, the test result, the commit hash and what you could not do.")`
+     Only ever inside a worktree. If agy exits non-zero, reports an exhausted quota or does not start, give the package to `sonnet` in the same worktree, which may already hold agy's partial work, and update `Implementer:`.
 
 Coder prompt (fill in the paths):
 
@@ -67,9 +68,9 @@ Report: what you changed, the test output summary, the commit hash, anything you
 
 ## 4. Review
 
-When a package reports back, set `Status: review`.
+When a package reports back, set `Status: review`. Below, `<base>` is the branch the worktree was created from (the collect branch in `pr` mode).
 
-1. **Cross-review** of `sonnet` packages: `cd .agents/worktrees/<id> && agy -p "Review the diff <base>...cg/<id> against <absolute path of the package file>. Do not edit files. List concrete findings with file and line, or say it is clean." --model <geminiCoder> --dangerously-skip-permissions`
+1. **Cross-review** of `sonnet` packages, in the background like step 3 (it counts toward `geminiAgents`): `(cd <absolute path of the worktree> && agy --model <geminiCoder> --dangerously-skip-permissions -p "Review the diff <base>...cg/<id> against <absolute path of the package file>. Do not edit files. List concrete findings with file and line, or say it is clean.")`. If agy fails, use a fresh Sonnet subagent instead.
 2. **Final review** of every package by you: read `git diff <base>...cg/<id>`, check the acceptance criteria, run the test command in the worktree.
 
 ## 5. Fix loop
@@ -77,7 +78,7 @@ When a package reports back, set `Status: review`.
 If there are findings, set `Status: fix (round n)` and send them, together with the cross-review findings, to the original author:
 
 - **sonnet:** `SendMessage` to the same agent, or a new coder Agent with the findings appended to the coder prompt.
-- **neon / hydrogen:** `cd .agents/worktrees/<id> && agy -c -p "<findings>" --model <same model> --dangerously-skip-permissions`
+- **neon / hydrogen:** a fresh run like step 3, not `agy -c`, which resumes the most recent conversation and that may belong to another package. Write the findings to `.agents/tasks/<id>.findings.txt` (backticks and quotes would break the quoted prompt) and use the prompt `Fix the review findings in <absolute path of the findings file> for <absolute path of the package file> on cg/<id>. Do not ask questions. Run the test command, commit without agent attribution, report as before.` If agy fails, give the package to `sonnet` as in step 3.
 
 Review again yourself after each round. After `fixRounds` rounds (`0` means none) you decide: fix it yourself, or cut the package anew.
 
