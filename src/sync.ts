@@ -16,7 +16,7 @@ type InstalledPlugins = {
 	plugins: Record<string, { scope?: string; installPath: string }[]>;
 };
 
-function readJson<T>(file: string): T | undefined {
+export function readJson<T>(file: string): T | undefined {
 	return fs.existsSync(file)
 		? (JSON.parse(fs.readFileSync(file, "utf8")) as T)
 		: undefined;
@@ -71,7 +71,7 @@ function linksIntoCg(link: string): boolean {
 	return !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 
-function linkCgSkillsIntoClaude(): void {
+function linkCgSkillsIntoClaude(warnings: string[]): void {
 	fs.mkdirSync(claudeSkillsDir, { recursive: true });
 	for (const name of fs.readdirSync(claudeSkillsDir)) {
 		const link = path.join(claudeSkillsDir, name);
@@ -82,14 +82,12 @@ function linkCgSkillsIntoClaude(): void {
 		if (!fs.existsSync(link)) {
 			fs.symlinkSync(skill, link, "junction");
 		} else if (!linksIntoCg(link)) {
-			console.warn(
-				`! ${link} already exists and is not managed by cg, skipped`,
-			);
+			warnings.push(`${link} already exists and is not managed by cg, skipped`);
 		}
 	}
 }
 
-function linkProjectSkills(): void {
+function linkProjectSkills(warnings: string[]): void {
 	const agents = path.resolve(".agents", "skills");
 	const claude = path.resolve(".claude", "skills");
 	if (!fs.existsSync(agents)) return;
@@ -97,8 +95,8 @@ function linkProjectSkills(): void {
 		fs.mkdirSync(path.dirname(claude), { recursive: true });
 		fs.symlinkSync(agents, claude, "junction");
 	} else if (!fs.lstatSync(claude).isSymbolicLink()) {
-		console.warn(
-			"! .claude/skills is a real folder, project skills in .agents/skills are not linked",
+		warnings.push(
+			".claude/skills is a real folder, project skills in .agents/skills are not linked",
 		);
 	}
 }
@@ -116,7 +114,7 @@ function unique(dirs: string[], seen: Set<string>): string[] {
 // full path ("config:..:plugins:...:tdd"), so they get real copies instead.
 // The marker holds the source path; plugin versions live in their own folders,
 // so an unchanged path means unchanged content.
-function copyPluginSkillsForAgy(skills: string[]): void {
+function copyPluginSkillsForAgy(skills: string[], warnings: string[]): void {
 	fs.mkdirSync(geminiSkillsDir, { recursive: true });
 	const wanted = new Map(
 		skills.map((dir) => {
@@ -148,18 +146,18 @@ function copyPluginSkillsForAgy(skills: string[]): void {
 				);
 			}
 		} else if (!fs.existsSync(path.join(target, markerFile))) {
-			console.warn(
-				`! ${target} already exists and is not managed by cg, skipped`,
+			warnings.push(
+				`${target} already exists and is not managed by cg, skipped`,
 			);
 		}
 	}
 }
 
-function writeAgySkills(): number {
+function writeAgySkills(warnings: string[]): number {
 	const claudeOwn = skillDirs(claudeSkillsDir).filter((d) => !linksIntoCg(d));
 	const seen = new Set<string>();
 	const configured = unique([...claudeOwn, ...skillDirs(cgSkillsDir)], seen);
-	copyPluginSkillsForAgy(unique(enabledPluginSkillDirs(), seen));
+	copyPluginSkillsForAgy(unique(enabledPluginSkillDirs(), seen), warnings);
 	const byParent = new Map<string, string[]>();
 	for (const dir of configured) {
 		const parent = path.dirname(dir);
@@ -177,10 +175,16 @@ function writeAgySkills(): number {
 	return seen.size;
 }
 
-export function syncSkills(): void {
+export function sync(): { count: number; warnings: string[] } {
+	const warnings: string[] = [];
 	fs.mkdirSync(cgSkillsDir, { recursive: true });
-	linkCgSkillsIntoClaude();
-	linkProjectSkills();
-	const count = writeAgySkills();
+	linkCgSkillsIntoClaude(warnings);
+	linkProjectSkills(warnings);
+	return { count: writeAgySkills(warnings), warnings };
+}
+
+export function syncSkills(): void {
+	const { count, warnings } = sync();
+	for (const warning of warnings) console.warn(`! ${warning}`);
 	console.log(`synced ${count} skills for claude and agy`);
 }
