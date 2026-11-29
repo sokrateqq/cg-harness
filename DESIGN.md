@@ -94,18 +94,19 @@ y8    claude coder  sonnet
 y9    claude agents 3
 y10   gemini coder  neon
 y11   gemini bulk   hydrogen
-y12
-y13  ↑↓ move · enter change · esc back
+y12   gemini agents 2
+y13
+y14  ↑↓ move · enter change · esc back
 ```
 
 | Element | Position  | Style                                 |
 | ------- | --------- | ------------------------------------- |
 | Labels  | x 3       | same pill and idle states as the menu |
 | Values  | x 18      | `fg` when selected, `dim` otherwise   |
-| Footer  | x 2, y 13 | `faint` key hints                     |
+| Footer  | x 2, y 14 | `faint` key hints                     |
 
 - **Keys:** `↑`/`↓` and `k`/`j` move and wrap around. `Enter`, `Space` and `→` cycle to the next value, `←` to the previous one. `Esc` or `q` goes back to the menu with `settings` selected.
-- **claude agents** is a number with no upper limit (default 3): `Enter`, `Space` and `→` add one, `←` subtracts one, never below 1.
+- **claude agents** (default 3) and **gemini agents** (default 2) are numbers with no upper limit: `Enter`, `Space` and `→` add one, `←` subtracts one, never below 1.
 - Every change is saved to `~/.cg/config.json` right away. The file is only written on the first change.
 - The theme is not listed here, it lives only in `config.json`.
 
