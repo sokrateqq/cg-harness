@@ -1,0 +1,33 @@
+name: Update vendored skills
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash scripts/update-skills.sh
+      - name: Open a PR when upstream changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add plugin/skills
+          git diff --cached --quiet && exit 0
+          branch=chore/update-skills
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "chore: update vendored skills from upstream"
+          git push --force origin "$branch"
+          if [ "$(gh pr view "$branch" --json state -q .state 2>/dev/null)" != "OPEN" ]; then
+            gh pr create --title "chore: update vendored skills" \
+              --body "Weekly refresh of grilling, spec-driven-development and planning-and-task-breakdown from their upstream repos."
+          fi
