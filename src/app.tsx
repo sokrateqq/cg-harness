@@ -3,7 +3,13 @@ import os from "node:os";
 import { Box, render, Text, useApp, useInput } from "ink";
 import { useEffect, useState } from "react";
 import { type Config, choices, loadConfig, saveConfig } from "./config.ts";
-import { type Fix, fixes, toolStatus } from "./setup.ts";
+import {
+	claudeVersion,
+	type Fix,
+	fixes,
+	panelWarning,
+	toolStatus,
+} from "./setup.ts";
 import { sync } from "./sync.ts";
 
 const color = {
@@ -129,7 +135,8 @@ function App() {
 				...warnings.map((w) => `! ${w}`),
 			]);
 		} else if (item === "setup check") {
-			setStatus([`→ ${toolStatus()}`]);
+			const warning = panelWarning(claudeVersion());
+			setStatus([`→ ${toolStatus()}`, ...(warning ? [`! ${warning}`] : [])]);
 			setPending(fixes.filter((fix) => fix.needed()));
 		}
 	}

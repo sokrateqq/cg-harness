@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -22,6 +23,35 @@ export function toolStatus(): string {
 	return ["claude", "agy", "gh", "git"]
 		.map((tool) => `${tool} ${findOnPath(tool) ? "✓" : "✗"}`)
 		.join("  ");
+}
+
+// ponytail: the version the panel was built and tested on, not necessarily the
+// first that runs mods. Lower it once an older one is confirmed.
+const panelMin = [2, 1, 332];
+
+export function panelWarning(version: string): string | undefined {
+	const parts = version
+		.match(/(\d+)\.(\d+)\.(\d+)/)
+		?.slice(1)
+		.map(Number);
+	if (!parts) return;
+	for (const [i, min] of panelMin.entries()) {
+		const part = parts[i] ?? 0;
+		if (part > min) return;
+		if (part < min) {
+			return `claude ${parts.join(".")} cannot run the cg panel (needs ${panelMin.join(".")}), skills and /cg:go still work`;
+		}
+	}
+}
+
+export function claudeVersion(): string {
+	const bin = findOnPath("claude");
+	if (!bin) return "";
+	try {
+		return execSync(`"${bin}" --version`, { encoding: "utf8" });
+	} catch {
+		return "";
+	}
 }
 
 export type Fix = {

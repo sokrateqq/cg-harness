@@ -2,3 +2,5 @@ node_modules/
 dist/
 PLAN.md
 .agents/tasks/
+plugin/.claude-plugin/types/
+plugin/tsconfig.json
