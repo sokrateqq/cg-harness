@@ -1,6 +1,6 @@
 # cg-harness
 
-![The cg launcher start screen: a half-block "cg" wordmark with a gradient from Claude orange to Gemini blue, above the menu start, settings, sync-skills and setup check](assets/cg-launcher.svg)
+![cg wordmark: half-block letters with a gradient from Claude orange to Gemini blue](assets/cg-wordmark.svg)
 
 Claude and Gemini work together inside the unmodified official Claude Code. Opus orchestrates, Sonnet subagents and Gemini (through Google's official `agy` CLI) code in parallel git worktrees, and Opus reviews and merges the result.
 
