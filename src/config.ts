@@ -17,13 +17,14 @@ export const choices = {
 
 export type Config = {
 	-readonly [K in keyof typeof choices]: (typeof choices)[K][number];
-};
+} & { claudeAgents: number };
 
 const defaults: Config = {
 	endMode: "merge",
 	fixRounds: 2,
 	orchestrator: "opus",
 	claudeCoder: "sonnet",
+	claudeAgents: 3,
 	geminiCoder: "neon",
 	geminiBulk: "hydrogen",
 	theme: "zwilling-verlauf",
@@ -35,10 +36,14 @@ export function loadConfig(file = configFile): Config {
 		raw = JSON.parse(fs.readFileSync(file, "utf8"));
 	} catch {}
 	const config = { ...defaults };
-	for (const key of Object.keys(choices) as (keyof Config)[]) {
+	for (const key of Object.keys(choices) as (keyof typeof choices)[]) {
 		if ((choices[key] as readonly unknown[]).includes(raw[key])) {
 			Object.assign(config, { [key]: raw[key] });
 		}
+	}
+	const agents = raw.claudeAgents;
+	if (typeof agents === "number" && Number.isInteger(agents) && agents >= 1) {
+		config.claudeAgents = agents;
 	}
 	return config;
 }
