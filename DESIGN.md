@@ -43,7 +43,7 @@ y2   █     █  ▀█   claude × gemini
 y3   ▀▄▄▄▄ ▀▄▄▄▀   ~/code/cg_harness
 y4
 y5   [ start ]      open claude with the cg plugin
-y6    settings      merge · 2 fix rounds
+y6    settings      merge · review auto · 2 fix rounds
 y7    sync-skills   link shared skills for both
 y8    setup check   claude, agy, gh, git
 y9
@@ -79,7 +79,7 @@ g: "▄▀▀▀▀"  "█  ▀█"  "▀▄▄▄▀"
   - settings: no status line, opens the settings screen.
   - sync-skills: `→ synced 12 skills for claude and agy`, followed by one `! <warning>` line per warning.
   - setup check: `→ claude ✓  agy ✓  gh ✓  git ✓` (real results, `✗` for missing tools). Below it, each missing setup piece asks `<question> (y/n)` in `fg`, one at a time. The 2.6 s start after the last answer.
-- The settings description shows the live values from `config.json` (end mode, fix rounds).
+- The settings description shows the live values from `config.json` (end mode, review, fix rounds).
 - `cg` syncs skills silently before the menu. Only its warnings show, as `! <warning>` lines above the launcher.
 
 ## Settings screen
@@ -88,23 +88,24 @@ Same header as the start screen. The rows replace the menu at y 5, one per setti
 
 ```
 y5   [ end mode ]   merge
-y6    fix rounds    2
-y7    orchestrator  opus
-y8    claude coder  sonnet
-y9    claude agents 3
-y10   gemini coder  gemini-4-neon-high
-y11   coder agents  2
-y12   gemini bulk   gemini-4-hydrogen-medium
-y13   bulk agents   2
-y14
-y15  ↑↓ move · enter change · esc back
+y6    review        auto
+y7    fix rounds    2
+y8    orchestrator  opus
+y9    claude coder  sonnet
+y10   claude agents 3
+y11   gemini coder  gemini-4-neon-high
+y12   coder agents  2
+y13   gemini bulk   gemini-4-hydrogen-medium
+y14   bulk agents   2
+y15
+y16  ↑↓ move · enter change · esc back
 ```
 
 | Element | Position  | Style                                 |
 | ------- | --------- | ------------------------------------- |
 | Labels  | x 3       | same pill and idle states as the menu |
 | Values  | x 18      | `fg` when selected, `dim` otherwise   |
-| Footer  | x 2, y 15 | `faint` key hints                     |
+| Footer  | x 2, y 16 | `faint` key hints                     |
 
 - **Keys:** `↑`/`↓` and `k`/`j` move and wrap around. `Enter`, `Space` and `→` cycle to the next value, `←` to the previous one. `Esc` or `q` goes back to the menu with `settings` selected.
 - **claude agents** (default 3), **coder agents** and **bulk agents** (default 2 each) are numbers with no upper limit: `Enter`, `Space` and `→` add one, `←` subtracts one, never below 1.

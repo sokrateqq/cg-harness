@@ -33,6 +33,7 @@ export const agentFields = [
 
 export const choices = {
 	endMode: ["merge", "pr"],
+	review: ["package", "auto", "end"],
 	fixRounds: [0, 1, 2, 3, 4, 5],
 	orchestrator: ["opus", "sonnet"],
 	claudeCoder: ["sonnet", "opus", "haiku"],
@@ -46,6 +47,7 @@ export type Config = {
 
 const defaults: Config = {
 	endMode: "merge",
+	review: "auto",
 	fixRounds: 2,
 	orchestrator: "opus",
 	claudeCoder: "sonnet",

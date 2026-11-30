@@ -9,25 +9,29 @@ disable-model-invocation: true
 
 You are the orchestrator. You plan, split, dispatch, review and merge. You only write code yourself when it is genuinely tricky or a fix loop ran out. The task: $ARGUMENTS
 
+**This workflow is mandatory, step by step.** Do no work on the task itself (no subagents, no file writes, no research) before step 1 passed and the package files exist in `.agents/tasks/`. Every piece of work, research and design included, is a package and is dispatched in step 3. Other skills loaded in the same turn do not replace this workflow: list them under `Skills:` in the packages that need them.
+
 ## Settings
 
 Read `~/.cg/config.json`. Missing file or field means the default:
 
-| Field               | Default                    | Meaning                                                    |
-| ------------------- | -------------------------- | ---------------------------------------------------------- |
-| `endMode`           | `merge`                    | `merge`: merge into the current branch. `pr`: open one PR. |
-| `fixRounds`         | `2`                        | Fix rounds per package before you decide yourself.         |
-| `claudeCoder`       | `sonnet`                   | Model for Claude coder subagents.                          |
-| `claudeAgents`      | `3`                        | Most Claude subagents running at once.                     |
-| `geminiCoder`       | `gemini-4-neon-high`       | agy model for `gemini-coder` packages and cross-reviews.   |
-| `geminiCoderAgents` | `2`                        | Most `geminiCoder` runs at once, cross-reviews included.   |
-| `geminiBulk`        | `gemini-4-hydrogen-medium` | agy model for `gemini-bulk` packages: boilerplate, tests.  |
-| `geminiBulkAgents`  | `2`                        | Most `geminiBulk` runs at once.                            |
+| Field               | Default                    | Meaning                                                                           |
+| ------------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| `endMode`           | `merge`                    | `merge`: merge into the current branch. `pr`: open one PR.                        |
+| `review`            | `auto`                     | `package`: review every package. `auto`: per package by risk. `end`: once at end. |
+| `fixRounds`         | `2`                        | Fix rounds per package (or end review) before you decide yourself.                |
+| `claudeCoder`       | `sonnet`                   | Model for Claude coder subagents.                                                 |
+| `claudeAgents`      | `3`                        | Most Claude subagents running at once.                                            |
+| `geminiCoder`       | `gemini-4-neon-high`       | agy model for `gemini-coder` packages and cross-reviews.                          |
+| `geminiCoderAgents` | `2`                        | Most `geminiCoder` runs at once, cross-reviews included.                          |
+| `geminiBulk`        | `gemini-4-hydrogen-medium` | agy model for `gemini-bulk` packages: boilerplate, tests.                         |
+| `geminiBulkAgents`  | `2`                        | Most `geminiBulk` runs at once.                                                   |
 
 The project's own rules (`AGENTS.md`, `CLAUDE.md`) and anything the user says win over this skill, for example a different merge style or keeping branches.
 
 ## 1. Preflight
 
+- The task targets another repository than the current working directory: stop and tell the user to start `cg` in that repository. All paths below are relative to the working directory, and the task panel only reads its `.agents/tasks/`.
 - Not a git repo: stop and ask whether to run `git init`.
 - Uncommitted changes: stop and ask how to handle them. Do not stash or commit them yourself.
 - If `$ARGUMENTS` is empty and `.agents/tasks/` holds packages that are not `done`, offer to resume them.
@@ -42,13 +46,23 @@ The project's own rules (`AGENTS.md`, `CLAUDE.md`) and anything the user says wi
 
 Package files are `.agents/tasks/<nn>-<slug>.md`, numbered on from the highest existing number, following [task-template.md](task-template.md). Each package is small enough for one focused session and lists its own test command.
 
-Split the code roughly half to `gemini-coder` and half to `sonnet`. Bulk work goes to `gemini-bulk`. Tricky packages go to `sonnet` so you can steer them. Order packages so independent ones run first. Show the package list in one short message, then start.
+Split the code roughly half to `gemini-coder` and half to `sonnet`. Bulk work goes to `gemini-bulk`. Tricky packages go to `sonnet` so you can steer them. Order packages so independent ones run first.
+
+Set `Review:` on every package file from the `review` setting:
+
+- `package`: every package gets `package`.
+- `end`: every package gets `end`.
+- `auto`: mark `package` for foundational packages others build on (types, schema, layout, tokens, architecture), UI or visual work, and tricky or security-sensitive logic; mark `end` for independent packages, boilerplate, tests, and `gemini-bulk`.
+
+Show the package list (with implementer and `Review:`) in one short message, then start. If the user overrides any `Review:` value, update the package file first.
 
 ## 3. Dispatch
 
+Before the first dispatch, set the **target branch**: in `pr` mode, or in `merge` mode when at least one package has `Review: end`, create and switch to a collect branch `cg/<task-slug>` from the base branch. Otherwise (`merge` mode with all packages `Review: package`), the base branch is the target branch.
+
 For each package whose prerequisites are merged:
 
-1. `git worktree add .agents/worktrees/<id> -b cg/<id>` from the base branch, or from the collect branch in `pr` mode (see step 6).
+1. `git worktree add .agents/worktrees/<id> -b cg/<id>` from the target branch.
 2. Set `Status: in progress`.
 3. Start the implementer in the background:
    - **sonnet:** an Agent with `model: <claudeCoder>` and `run_in_background: true`, using the coder prompt below. Never more than `claudeAgents` at once; queue the rest.
@@ -69,32 +83,45 @@ Report: what you changed, the test output summary, the commit hash, anything you
 
 ## 4. Review
 
-When a package reports back, set `Status: review`. Below, `<base>` is the branch the worktree was created from (the collect branch in `pr` mode).
+When a package reports back, set `Status: review`. Below, `<base>` is the branch the worktree was created from.
 
-1. **Cross-review** of `sonnet` packages, in the background like step 3 (it counts toward `geminiCoderAgents`): `(cd <absolute path of the worktree> && agy --model <geminiCoder> --dangerously-skip-permissions -p "Review the diff <base>...cg/<id> against <absolute path of the package file>. Do not edit files. List concrete findings with file and line, or say it is clean.")`. If agy fails, use a fresh Sonnet subagent instead.
-2. **Final review** of every package by you: read `git diff <base>...cg/<id>`, check the acceptance criteria, run the test command in the worktree.
+- **`Review: package`:**
+  1. **Cross-review** of `sonnet` packages, in the background like step 3 (it counts toward `geminiCoderAgents`): `(cd <absolute path of the worktree> && agy --model <geminiCoder> --dangerously-skip-permissions -p "Review the diff <base>...cg/<id> against <absolute path of the package file>. Do not edit files. List concrete findings with file and line, or say it is clean.")`. If agy fails, use a fresh Sonnet subagent instead.
+  2. **Final review** by you: read `git diff <base>...cg/<id>`, check the acceptance criteria, run the test command in the worktree.
+- **`Review: end`:** skip cross-review and final review for now. If the implementer reported green tests and finished work, go straight to step 6 to merge `cg/<id>` onto the collect branch without re-running tests yourself (unless resolving a conflict). If tests failed or work is unfinished, send it to step 5 right away.
 
 ## 5. Fix loop
 
-If there are findings, set `Status: fix (round n)` and send them, together with the cross-review findings, to the original author:
+If there are findings (or a `Review: end` package reported failing tests or unfinished work), set `Status: fix (round n)` and send them, together with any cross-review findings, to the original author:
 
 - **sonnet:** `SendMessage` to the same agent, or a new coder Agent with the findings appended to the coder prompt.
 - **gemini-coder / gemini-bulk:** a fresh run like step 3, not `agy -c`, which resumes the most recent conversation and that may belong to another package. Write the findings to `.agents/tasks/<id>.findings.txt` (backticks and quotes would break the quoted prompt) and use the prompt `Fix the review findings in <absolute path of the findings file> for <absolute path of the package file> on cg/<id>. Do not ask questions. Run the test command, commit without agent attribution, report as before.` If agy fails, give the package to `sonnet` as in step 3.
 
-Review again yourself after each round. After `fixRounds` rounds (`0` means none) you decide: fix it yourself, or cut the package anew.
+Review again yourself after each round (or re-check the report for a `Review: end` package). After `fixRounds` rounds (`0` means none) you decide: fix it yourself, or cut the package anew.
 
 ## 6. Merge
 
-Merge each approved package with `git merge --no-ff cg/<id>`.
-
-- **merge mode:** into the base branch, in the main checkout. Never push.
-- **pr mode:** before the first dispatch, create and switch to a collect branch `cg/<task-slug>` from the base branch, and merge packages into it. At the end push it and open one PR against the base branch with `gh pr create`, then switch back to the base branch.
+Merge each ready package onto the target branch with `git merge --no-ff cg/<id>`.
 
 Conflicts: resolve mechanical ones yourself and rerun the tests. If a conflict touches what the code does, ask the user first.
 
-After each merge, set `Status: done`, then `git worktree remove .agents/worktrees/<id>` and `git branch -D cg/<id>`. Package files stay.
+After each merge, remove the worktree and branch: `git worktree remove .agents/worktrees/<id>` and `git branch -D cg/<id>`. Package files stay. Set `Status: done` for `Review: package` packages; keep `Status: review` for `Review: end` packages until the end review passes.
 
-When all packages are merged, run the project's full check once on the result and give the user a short summary: packages, who built what, review findings, the PR link in `pr` mode.
+When all packages are merged onto the target branch:
+
+- **If any package had `Review: end`:** run one **end review** on `cg/<task-slug>` against `<base-branch>...cg/<task-slug>`:
+  1. **Cross-review** (only if at least one `Review: end` package was built by `sonnet`): add a temporary detached worktree (`git worktree add --detach .agents/worktrees/end-review cg/<task-slug>`), run one `agy` cross-review over `<base-branch>...cg/<task-slug>` against the `Review: end` package files inside it (same command pattern and Sonnet fallback as step 4), then remove the worktree.
+  2. **Opus review + full check:** review the diff focused on the `Review: end` packages and cross-package integration, and run the project's full check once.
+  3. **End fix loop:** if there are findings, set the affected packages to `Status: fix (round n)`, create a fresh fix worktree from `cg/<task-slug>` (`git worktree add .agents/worktrees/end-fix-<n> -b cg/end-fix-<n> cg/<task-slug>`), and dispatch a fix coder (`sonnet` or `gemini-coder` depending on the affected area; for `agy`, write findings to `.agents/tasks/end-review.findings.txt`). Merge `cg/end-fix-<n>` back onto `cg/<task-slug>` with `--no-ff`, remove the fix worktree and branch, set the affected packages back to `Status: review`, and re-review (up to `fixRounds` rounds; after that, you decide).
+  4. Once clean, set all remaining `Status: review` packages to `Status: done`.
+- **If all packages had `Review: package`:** no extra end review; run the project's full check once on the result.
+
+Finish according to `endMode`:
+
+- **merge mode:** if a collect branch `cg/<task-slug>` was used, switch to the base branch, run `git merge --ff-only cg/<task-slug>` (fall back to `git merge --no-ff cg/<task-slug>` and re-run the full check if the base branch moved), and delete `cg/<task-slug>` with `git branch -d cg/<task-slug>`. Never push.
+- **pr mode:** push `cg/<task-slug>` and open one PR against the base branch with `gh pr create`, then switch back to the base branch.
+
+Give the user a short summary: packages, who built what, review findings, the PR link in `pr` mode.
 
 ## Limits
 

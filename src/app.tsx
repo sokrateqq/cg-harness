@@ -48,6 +48,7 @@ const cwd = process.cwd().replace(os.homedir(), "~").replaceAll("\\", "/");
 const menu = ["start", "settings", "sync-skills", "setup check"];
 const fields: [keyof Config, string][] = [
 	["endMode", "end mode"],
+	["review", "review"],
 	["fixRounds", "fix rounds"],
 	["orchestrator", "orchestrator"],
 	["claudeCoder", "claude coder"],
@@ -197,7 +198,7 @@ function App() {
 
 	const descriptions = [
 		"open claude with the cg plugin",
-		`${config.endMode} · ${config.fixRounds} fix rounds`,
+		`${config.endMode} · review ${config.review} · ${config.fixRounds} fix rounds`,
 		"link shared skills for both",
 		"claude, agy, gh, git",
 	];
