@@ -30,6 +30,7 @@ The project's own rules (`AGENTS.md`, `CLAUDE.md`) and anything the user says wi
 
 ## 1. Preflight
 
+- The task targets another repository than the current working directory: stop and tell the user to start `cg` in that repository. All paths below are relative to the working directory, and the task panel only reads its `.agents/tasks/`.
 - Not a git repo: stop and ask whether to run `git init`.
 - Uncommitted changes: stop and ask how to handle them. Do not stash or commit them yourself.
 - If `$ARGUMENTS` is empty and `.agents/tasks/` holds packages that are not `done`, offer to resume them.
