@@ -2,15 +2,15 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs";
-import path from "node:path";
 import { runApp } from "./app.tsx";
 import { loadConfig } from "./config.ts";
 import { findOnPath } from "./setup.ts";
 import { addSkills, removeSkill } from "./skills.ts";
-import { sync, syncSkills } from "./sync.ts";
+import { cgPluginDir, sync, syncSkills } from "./sync.ts";
 
 const usage = `usage:
   cg
+  cg --help
   cg sync-skills
   cg skills add <github-url> [--force]
   cg skills remove <name>`;
@@ -18,9 +18,8 @@ const usage = `usage:
 async function startClaude(model: string): Promise<number> {
 	const bin = findOnPath("claude");
 	if (!bin) throw new Error("claude is not on the PATH");
-	const pluginDir = path.resolve(import.meta.dirname, "..", "plugin");
 	const args = ["--model", model];
-	if (fs.existsSync(pluginDir)) args.push("--plugin-dir", pluginDir);
+	if (fs.existsSync(cgPluginDir)) args.push("--plugin-dir", cgPluginDir);
 	// Ctrl+C belongs to claude now; without this, cg would die and orphan it.
 	process.on("SIGINT", () => {});
 	// Ink stops listening but never stops reading stdin, so cg would keep
@@ -41,7 +40,9 @@ const args = process.argv.slice(2);
 const [command, sub, target] = args.filter((a) => !a.startsWith("--"));
 
 try {
-	if (!command) {
+	if (args.includes("--help") || args.includes("-h")) {
+		console.log(usage);
+	} else if (!command) {
 		for (const warning of sync().warnings) console.warn(`! ${warning}`);
 		if ((await runApp()) === "start") {
 			process.exitCode = await startClaude(loadConfig().orchestrator);

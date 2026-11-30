@@ -7,6 +7,7 @@ export const cgDir = path.join(home, ".cg");
 export const cgSkillsDir = path.join(cgDir, "skills");
 const claudeSkillsDir = path.join(home, ".claude", "skills");
 const geminiSkillsDir = path.join(home, ".gemini", "skills");
+export const cgPluginDir = path.resolve(import.meta.dirname, "..", "plugin");
 const markerFile = ".cg-source";
 // agy 1.5.20 has a hard-coded /grill-me that cannot be disabled or shadowed.
 // ponytail: fixed map, move to ~/.cg/config.json once someone needs their own.
@@ -157,7 +158,13 @@ function writeAgySkills(warnings: string[]): number {
 	const claudeOwn = skillDirs(claudeSkillsDir).filter((d) => !linksIntoCg(d));
 	const seen = new Set<string>();
 	const configured = unique([...claudeOwn, ...skillDirs(cgSkillsDir)], seen);
-	copyPluginSkillsForAgy(unique(enabledPluginSkillDirs(), seen), warnings);
+	copyPluginSkillsForAgy(
+		unique(
+			[...pluginSkillDirs(cgPluginDir), ...enabledPluginSkillDirs()],
+			seen,
+		),
+		warnings,
+	);
 	const byParent = new Map<string, string[]>();
 	for (const dir of configured) {
 		const parent = path.dirname(dir);

@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { parseGitHubUrl } from "./skills.ts";
-import { pluginSkillDirs } from "./sync.ts";
+import { cgPluginDir, pluginSkillDirs } from "./sync.ts";
 
 test("parseGitHubUrl", () => {
 	assert.deepEqual(parseGitHubUrl("https://github.com/o/r"), {
@@ -74,4 +74,9 @@ test("pluginSkillDirs: array of nested skills", () => {
 
 test("pluginSkillDirs: no manifest, no skills", () => {
 	assert.deepEqual(pluginSkillDirs(plugin(undefined, [])), []);
+});
+
+test("the cg plugin ships its skills for agy", () => {
+	const names = pluginSkillDirs(cgPluginDir).map((dir) => path.basename(dir));
+	assert.ok(names.includes("go"));
 });

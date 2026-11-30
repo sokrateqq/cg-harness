@@ -12,8 +12,16 @@
 		"build": "tsc",
 		"check": "biome check && tsc --noEmit",
 		"fix": "biome check --write",
-		"test": "node --test src/*.test.ts"
+		"test": "node --test src/*.test.ts",
+		"prepublishOnly": "npm run build"
 	},
+	"engines": {
+		"node": ">=22"
+	},
+	"files": [
+		"dist",
+		"plugin"
+	],
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.9",
 		"@types/node": "^26.6.11",
