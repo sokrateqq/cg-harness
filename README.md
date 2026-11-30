@@ -119,6 +119,7 @@ From the terminal:
 | Command                                | What it does                                     |
 | -------------------------------------- | ------------------------------------------------ |
 | `cg`                                   | Opens the menu                                   |
+| `cg --help`                            | Shows the usage                                  |
 | `cg sync-skills`                       | Same as the menu entry                           |
 | `cg skills add <github-url> [--force]` | Installs skills from GitHub into `~/.cg/skills/` |
 | `cg skills remove <name>`              | Removes a skill from `~/.cg/skills/`             |
@@ -187,7 +188,6 @@ cg  4 tasks · 1 at neon · 1 in fix · 1 open
 | `geminiAgents` | integer, 1 or more        | `2`        | Most agy runs at once                         |
 | `geminiCoder`  | `neon`, `hydrogen`        | `neon`     | agy model for code packages and cross-reviews |
 | `geminiBulk`   | `hydrogen`, `neon`        | `hydrogen` | agy model for bulk work: boilerplate, tests   |
-| `theme`        | `zwilling-verlauf`        | same       | Launcher theme, only in the file              |
 
 The Gemini slugs are placeholders until `agy models` names the real ones.
 
@@ -201,12 +201,12 @@ The Gemini slugs are placeholders until `agy models` names the real ones.
   skills.json   generated for agy on every sync
 ```
 
-| What                      | Claude Code                        | agy                                                     |
-| ------------------------- | ---------------------------------- | ------------------------------------------------------- |
-| Rules                     | `~/.claude/CLAUDE.md` imports them | `~/.gemini/AGENTS.md` includes them                     |
-| `~/.cg/skills/`           | Linked into `~/.claude/skills/`    | Listed in `skills.json`, inherited by agy's config      |
-| `~/.claude/skills/`       | Unchanged                          | Listed in `skills.json` as well                         |
-| Skills of enabled plugins | Unchanged                          | Copied to `~/.gemini/skills/`, marked with `.cg-source` |
+| What                                             | Claude Code                        | agy                                                     |
+| ------------------------------------------------ | ---------------------------------- | ------------------------------------------------------- |
+| Rules                                            | `~/.claude/CLAUDE.md` imports them | `~/.gemini/AGENTS.md` includes them                     |
+| `~/.cg/skills/`                                  | Linked into `~/.claude/skills/`    | Listed in `skills.json`, inherited by agy's config      |
+| `~/.claude/skills/`                              | Unchanged                          | Listed in `skills.json` as well                         |
+| Skills of the `cg` plugin and of enabled plugins | Unchanged                          | Copied to `~/.gemini/skills/`, marked with `.cg-source` |
 
 <details>
 <summary>Sync details</summary>
@@ -215,7 +215,7 @@ The Gemini slugs are placeholders until `agy models` names the real ones.
 - Copies in `~/.gemini/skills/` are removed when the plugin is disabled or moves. Only folders with a `.cg-source` marker are touched.
 - agy has a built-in `/grill-me`, so a skill named `grill-me` is copied as `grill-me-matt`.
 - If the current folder has `.agents/skills/` and no `.claude/skills`, the sync links them.
-- The `cg` plugin itself is loaded by `start`, not by the sync.
+- Claude Code gets the `cg` plugin from `start`, agy gets copies of its skills from the sync.
 
 </details>
 

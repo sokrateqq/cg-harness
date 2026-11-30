@@ -12,7 +12,6 @@ export const choices = {
 	claudeCoder: ["sonnet", "opus", "haiku"],
 	geminiCoder: ["neon", "hydrogen"],
 	geminiBulk: ["hydrogen", "neon"],
-	theme: ["zwilling-verlauf"],
 } as const;
 
 export type Config = {
@@ -28,7 +27,6 @@ const defaults: Config = {
 	geminiCoder: "neon",
 	geminiBulk: "hydrogen",
 	geminiAgents: 2,
-	theme: "zwilling-verlauf",
 };
 
 export function loadConfig(file = configFile): Config {

@@ -43,7 +43,7 @@ y2   █     █  ▀█   claude × gemini
 y3   ▀▄▄▄▄ ▀▄▄▄▀   ~/code/cg_harness
 y4
 y5   [ start ]      open claude with the cg plugin
-y6    settings      merge · 2 fix rounds · theme
+y6    settings      merge · 2 fix rounds
 y7    sync-skills   link shared skills for both
 y8    setup check   claude, agy, gh, git
 y9
@@ -108,13 +108,11 @@ y14  ↑↓ move · enter change · esc back
 - **Keys:** `↑`/`↓` and `k`/`j` move and wrap around. `Enter`, `Space` and `→` cycle to the next value, `←` to the previous one. `Esc` or `q` goes back to the menu with `settings` selected.
 - **claude agents** (default 3) and **gemini agents** (default 2) are numbers with no upper limit: `Enter`, `Space` and `→` add one, `←` subtracts one, never below 1.
 - Every change is saved to `~/.cg/config.json` right away. The file is only written on the first change.
-- The theme is not listed here, it lives only in `config.json`.
 
 ## Implementation notes (Ink)
 
 - Draw the wordmark one `<Text color>` per glyph (or per run of equal color). The gradient goes by column, not per letter.
 - The glyphs used here (`▄ ▀ █ × · ↑ ↓ → ✓ ✗`) render reliably in Cascadia Mono. Do not add emoji or `✻`-style dingbats, which can render double-width.
-- The theme name for `config.json` is `zwilling-verlauf`.
 
 ## Task panel (mod)
 

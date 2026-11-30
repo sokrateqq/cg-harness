@@ -187,7 +187,7 @@ function App() {
 
 	const descriptions = [
 		"open claude with the cg plugin",
-		`${config.endMode} · ${config.fixRounds} fix rounds · theme`,
+		`${config.endMode} · ${config.fixRounds} fix rounds`,
 		"link shared skills for both",
 		"claude, agy, gh, git",
 	];
