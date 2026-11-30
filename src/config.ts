@@ -4,19 +4,45 @@ import { cgDir } from "./sync.ts";
 
 export const configFile = path.join(cgDir, "config.json");
 
-// ponytail: gemini slugs are placeholders until `agy models` names the real ones.
+// Google models from `agy models`, without the `gemini-pro-orchestrator*` agents.
+const geminiModels = [
+	"gemini-4-neon-low",
+	"gemini-4-neon-medium",
+	"gemini-4-neon-high",
+	"gemini-4-neon-xhigh",
+	"gemini-4-carbon-low",
+	"gemini-4-carbon-medium",
+	"gemini-4-carbon-high",
+	"gemini-4-argon-low",
+	"gemini-4-argon-medium",
+	"gemini-4-argon-high",
+	"gemini-4-hydrogen-low",
+	"gemini-4-hydrogen-medium",
+	"gemini-4-hydrogen-high",
+	"gemini-4-hydrogen-xhigh",
+	"gemini-3.8-flash-low",
+	"gemini-3.8-flash-medium",
+	"gemini-3.8-flash-high",
+] as const;
+
+export const agentFields = [
+	"claudeAgents",
+	"geminiCoderAgents",
+	"geminiBulkAgents",
+] as const;
+
 export const choices = {
 	endMode: ["merge", "pr"],
 	fixRounds: [0, 1, 2, 3, 4, 5],
 	orchestrator: ["opus", "sonnet"],
 	claudeCoder: ["sonnet", "opus", "haiku"],
-	geminiCoder: ["neon", "hydrogen"],
-	geminiBulk: ["hydrogen", "neon"],
+	geminiCoder: geminiModels,
+	geminiBulk: geminiModels,
 } as const;
 
 export type Config = {
 	-readonly [K in keyof typeof choices]: (typeof choices)[K][number];
-} & { claudeAgents: number; geminiAgents: number };
+} & Record<(typeof agentFields)[number], number>;
 
 const defaults: Config = {
 	endMode: "merge",
@@ -24,9 +50,10 @@ const defaults: Config = {
 	orchestrator: "opus",
 	claudeCoder: "sonnet",
 	claudeAgents: 3,
-	geminiCoder: "neon",
-	geminiBulk: "hydrogen",
-	geminiAgents: 2,
+	geminiCoder: "gemini-4-neon-high",
+	geminiCoderAgents: 2,
+	geminiBulk: "gemini-4-hydrogen-medium",
+	geminiBulkAgents: 2,
 };
 
 export function loadConfig(file = configFile): Config {
@@ -40,7 +67,7 @@ export function loadConfig(file = configFile): Config {
 			Object.assign(config, { [key]: raw[key] });
 		}
 	}
-	for (const key of ["claudeAgents", "geminiAgents"] as const) {
+	for (const key of agentFields) {
 		const agents = raw[key];
 		if (typeof agents === "number" && Number.isInteger(agents) && agents >= 1) {
 			config[key] = agents;

@@ -11,14 +11,16 @@ test("loadConfig keeps valid fields and falls back per field", () => {
 		"c.json",
 	);
 	assert.equal(loadConfig(file).fixRounds, 2);
-	assert.equal(loadConfig(file).geminiAgents, 2);
+	assert.equal(loadConfig(file).geminiBulkAgents, 2);
 	fs.writeFileSync(
 		file,
 		JSON.stringify({
 			endMode: "pr",
 			fixRounds: 9,
 			claudeAgents: 12,
-			geminiAgents: 5,
+			geminiCoder: "gemini-4-carbon-high",
+			geminiBulk: "hydrogen",
+			geminiCoderAgents: 5,
 		}),
 	);
 	const config = loadConfig(file);
@@ -26,11 +28,13 @@ test("loadConfig keeps valid fields and falls back per field", () => {
 	assert.equal(config.fixRounds, 2);
 	assert.equal(config.orchestrator, "opus");
 	assert.equal(config.claudeAgents, 12);
-	assert.equal(config.geminiAgents, 5);
+	assert.equal(config.geminiCoder, "gemini-4-carbon-high");
+	assert.equal(config.geminiBulk, "gemini-4-hydrogen-medium");
+	assert.equal(config.geminiCoderAgents, 5);
 	fs.writeFileSync(
 		file,
-		JSON.stringify({ claudeAgents: 0.5, geminiAgents: 0 }),
+		JSON.stringify({ claudeAgents: 0.5, geminiBulkAgents: 0 }),
 	);
 	assert.equal(loadConfig(file).claudeAgents, 3);
-	assert.equal(loadConfig(file).geminiAgents, 2);
+	assert.equal(loadConfig(file).geminiBulkAgents, 2);
 });

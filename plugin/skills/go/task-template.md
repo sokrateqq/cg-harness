@@ -1,6 +1,6 @@
 # <id>: <title>
 
-Implementer: neon | hydrogen | sonnet
+Implementer: gemini-coder | gemini-bulk | sonnet
 Skills: <skills the implementer loads, e.g. tdd, ponytail>
 Goal: <what this package delivers and why, plus any package it builds on>
 Files: <files it will likely touch>
