@@ -79,7 +79,7 @@ Each package is a small Markdown file in `.agents/tasks/`. It is built on its ow
 1. **Check.** Stops if the folder is not a git repo or has uncommitted changes.
 2. **Plan.** Unclear tasks get a few questions first. Big features get a spec and a plan.
 3. **Build.** Packages run in parallel, each in its own worktree.
-4. **Review.** A cross-review by the other side, then Opus reads every diff and runs the tests.
+4. **Review.** Per package or once at the end, depending on `review`: cross-review by the other side, then Opus checks the diff and tests.
 5. **Fix.** Findings go back to the author, up to `fixRounds` rounds.
 6. **Merge.** Approved packages are merged, worktrees and branches removed.
 
@@ -181,7 +181,8 @@ cg  4 tasks · 1 at gemini-coder · 1 in fix · 1 open
 | Field               | Values                    | Default                    | Meaning                                       |
 | ------------------- | ------------------------- | -------------------------- | --------------------------------------------- |
 | `endMode`           | `merge`, `pr`             | `merge`                    | Merge locally or open one PR                  |
-| `fixRounds`         | `0` to `5`                | `2`                        | Fix rounds per package before Opus decides    |
+| `review`            | `package`, `auto`, `end`  | `auto`                     | Review every package, by risk, or once at end |
+| `fixRounds`         | `0` to `5`                | `2`                        | Fix rounds per review before Opus decides     |
 | `orchestrator`      | `opus`, `sonnet`          | `opus`                     | Model `start` passes to `claude --model`      |
 | `claudeCoder`       | `sonnet`, `opus`, `haiku` | `sonnet`                   | Model for Claude coder subagents              |
 | `claudeAgents`      | integer, 1 or more        | `3`                        | Most Claude subagents at once                 |
@@ -228,6 +229,7 @@ One file per package, `.agents/tasks/<nn>-<slug>.md`:
 # <id>: <title>
 
 Implementer: gemini-coder | gemini-bulk | sonnet
+Review: package | end
 Skills: <e.g. tdd, ponytail>
 Goal: <what this package delivers and why>
 Files: <files it will likely touch>
