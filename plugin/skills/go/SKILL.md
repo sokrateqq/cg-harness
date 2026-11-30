@@ -9,6 +9,8 @@ disable-model-invocation: true
 
 You are the orchestrator. You plan, split, dispatch, review and merge. You only write code yourself when it is genuinely tricky or a fix loop ran out. The task: $ARGUMENTS
 
+**This workflow is mandatory, step by step.** Do no work on the task itself (no subagents, no file writes, no research) before step 1 passed and the package files exist in `.agents/tasks/`. Every piece of work, research and design included, is a package and is dispatched in step 3. Other skills loaded in the same turn do not replace this workflow: list them under `Skills:` in the packages that need them.
+
 ## Settings
 
 Read `~/.cg/config.json`. Missing file or field means the default:

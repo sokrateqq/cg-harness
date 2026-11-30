@@ -1,6 +1,7 @@
 node_modules/
 dist/
 PLAN.md
+websiteplan.md
 .agents/tasks/
 plugin/.claude-plugin/types/
 plugin/tsconfig.json

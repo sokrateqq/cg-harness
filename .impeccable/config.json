@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          ".lavish/site-preview.html"
+        ],
+        "createdAt": "2026-11-30T14:21:35.797Z",
+        "reason": "agent: remaining finding is #4A4A4A in terminal replicas = launcher faint token from DESIGN.md; page tokens were raised to AA"
+      },
+      {
+        "rule": "overused-font",
+        "value": "mona sans",
+        "createdAt": "2026-11-30T14:28:05.370Z",
+        "reason": "agent: deliberate body/display face, not on new-work default list; GitHub's face fits a devtool audience"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          ".lavish/site-preview.html"
+        ],
+        "createdAt": "2026-11-30T14:28:05.883Z",
+        "reason": "agent: orange pills use the launcher's one-space padding from DESIGN.md (menu states), intentional fidelity"
+      }
+    ]
+  }
+}
