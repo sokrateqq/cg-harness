@@ -2,7 +2,13 @@ import fs from "node:fs";
 import os from "node:os";
 import { Box, render, Text, useApp, useInput } from "ink";
 import { useEffect, useState } from "react";
-import { type Config, choices, loadConfig, saveConfig } from "./config.ts";
+import {
+	agentFields,
+	type Config,
+	choices,
+	loadConfig,
+	saveConfig,
+} from "./config.ts";
 import {
 	claudeVersion,
 	type Fix,
@@ -47,9 +53,13 @@ const fields: [keyof Config, string][] = [
 	["claudeCoder", "claude coder"],
 	["claudeAgents", "claude agents"],
 	["geminiCoder", "gemini coder"],
+	["geminiCoderAgents", "coder agents"],
 	["geminiBulk", "gemini bulk"],
-	["geminiAgents", "gemini agents"],
+	["geminiBulkAgents", "bulk agents"],
 ];
+
+const isAgentField = (key: keyof Config): key is (typeof agentFields)[number] =>
+	(agentFields as readonly string[]).includes(key);
 
 function Header() {
 	return (
@@ -146,7 +156,7 @@ function App() {
 		const [key] = fields[cursor] ?? [];
 		if (!key) return;
 		let next: Config[keyof Config] | undefined;
-		if (key === "claudeAgents" || key === "geminiAgents") {
+		if (isAgentField(key)) {
 			next = Math.max(1, config[key] + step);
 		} else {
 			const values = choices[key] as readonly Config[keyof Config][];
@@ -208,7 +218,15 @@ function App() {
 				/>
 			) : (
 				<Rows
-					rows={fields.map(([key, label]) => [label, String(config[key])])}
+					rows={fields.map(([key, label]) => {
+						const value = String(config[key]);
+						return [
+							label,
+							value.includes("carbon")
+								? `${value} · needs Google AI Ultra`
+								: value,
+						];
+					})}
 					cursor={cursor}
 					selected={color.fg}
 					idle={color.dim}

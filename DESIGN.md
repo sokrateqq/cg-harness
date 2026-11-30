@@ -92,21 +92,23 @@ y6    fix rounds    2
 y7    orchestrator  opus
 y8    claude coder  sonnet
 y9    claude agents 3
-y10   gemini coder  neon
-y11   gemini bulk   hydrogen
-y12   gemini agents 2
-y13
-y14  ↑↓ move · enter change · esc back
+y10   gemini coder  gemini-4-neon-high
+y11   coder agents  2
+y12   gemini bulk   gemini-4-hydrogen-medium
+y13   bulk agents   2
+y14
+y15  ↑↓ move · enter change · esc back
 ```
 
 | Element | Position  | Style                                 |
 | ------- | --------- | ------------------------------------- |
 | Labels  | x 3       | same pill and idle states as the menu |
 | Values  | x 18      | `fg` when selected, `dim` otherwise   |
-| Footer  | x 2, y 14 | `faint` key hints                     |
+| Footer  | x 2, y 15 | `faint` key hints                     |
 
 - **Keys:** `↑`/`↓` and `k`/`j` move and wrap around. `Enter`, `Space` and `→` cycle to the next value, `←` to the previous one. `Esc` or `q` goes back to the menu with `settings` selected.
-- **claude agents** (default 3) and **gemini agents** (default 2) are numbers with no upper limit: `Enter`, `Space` and `→` add one, `←` subtracts one, never below 1.
+- **claude agents** (default 3), **coder agents** and **bulk agents** (default 2 each) are numbers with no upper limit: `Enter`, `Space` and `→` add one, `←` subtracts one, never below 1.
+- A `gemini-4-carbon-*` value is followed by ` · needs Google AI Ultra` in the same color.
 - Every change is saved to `~/.cg/config.json` right away. The file is only written on the first change.
 
 ## Implementation notes (Ink)
@@ -128,11 +130,11 @@ y1
 y2   T1  config parser
 y3       sonnet · done
 y4   T2  launcher footer
-y5       neon · in progress     1 reassign
+y5       gemini-coder · in progress 1 reassign
 y6   T3  settings screen
 y7       sonnet · fix (round 1) 2 reassign
 y8   T4  setup check
-y9       hydrogen · open        3 reassign
+y9       gemini-bulk · open     3 reassign
 ```
 
 | Element              | Position      | Style                                    |
@@ -154,7 +156,7 @@ Status colors (hierarchy by brightness, orange only where work is happening):
 | `open`          | `dim`                  |
 | `done`          | `faint`, the title too |
 
-- **reassign** shows on every task that is not `done`. Pressing it (click, or its digit while the pane has focus) submits the prompt ``Reassign task `<id>` to <target>.`` to Opus, where the target is the other side: `sonnet` → `neon`, `neon`/`hydrogen` → `sonnet`. The panel itself changes no file.
+- **reassign** shows on every task that is not `done`. Pressing it (click, or its digit while the pane has focus) submits the prompt ``Reassign task `<id>` to <target>.`` to Opus, where the target is the other side: `sonnet` → `gemini-coder`, `gemini-coder`/`gemini-bulk` → `sonnet`. The panel itself changes no file.
 - **Empty:** without `.agents/tasks/` or with no task in it, the pane shows one `dim` line: `no tasks yet · /cg:go plans them`.
 - **Opening:** at session start the pane opens unasked, which Claude Code honors from 144 columns (110 once the person has had it open). `/cg-panel` opens and closes it at any width (mod commands cannot contain `:`).
 
@@ -163,7 +165,7 @@ Status colors (hierarchy by brightness, orange only where work is happening):
 One line, only while at least one task is not `done`:
 
 ```
-cg  4 tasks · 1 at neon · 1 in fix · 1 open
+cg  4 tasks · 1 at gemini-coder · 1 in fix · 1 open
 ```
 
 - `cg` in `fg` bold, the rest `dim`, parts joined with `·`.

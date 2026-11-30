@@ -153,7 +153,7 @@ It also warns when Claude Code is too old for the task panel. It does not check 
 A pane beside the chat lists every task with its implementer and status, plus `<d> of <n> done`. A row above the prompt sums it up:
 
 ```
-cg  4 tasks · 1 at neon · 1 in fix · 1 open
+cg  4 tasks · 1 at gemini-coder · 1 in fix · 1 open
 ```
 
 - **Reassign:** every open task has a button (or digit `1` to `9`) that asks Opus to move it to the other side.
@@ -165,7 +165,7 @@ cg  4 tasks · 1 at neon · 1 in fix · 1 open
 
 - Reads only `.agents/tasks/*.md` (heading, `Implementer:`, `Status:`), every 2 seconds. It changes no file.
 - Colors: `in progress` and `fix (round n)` orange, `review` bright, `open` dim, `done` faint.
-- Reassign sends ``Reassign task `<id>` to <target>.`` `sonnet` goes to `neon`, `neon` and `hydrogen` go to `sonnet`. While Gemini is off, Opus gives packages to Sonnet anyway.
+- Reassign sends ``Reassign task `<id>` to <target>.`` `sonnet` goes to `gemini-coder`, `gemini-coder` and `gemini-bulk` go to `sonnet`. While Gemini is off, Opus gives packages to Sonnet anyway.
 - The row above the prompt shows while at least one task is not done. Parts with zero are left out.
 - Needs Claude Code 2.1.332 or newer, the version it was built and tested on. Older versions get a warning in setup check. Skills and `/cg:go` work either way.
 - The exact look is in [DESIGN.md](DESIGN.md).
@@ -178,18 +178,19 @@ cg  4 tasks · 1 at neon · 1 in fix · 1 open
 
 `~/.cg/config.json`. A missing file, field or invalid value means the default. The file is written on the first change in **settings**.
 
-| Field          | Values                    | Default    | Meaning                                       |
-| -------------- | ------------------------- | ---------- | --------------------------------------------- |
-| `endMode`      | `merge`, `pr`             | `merge`    | Merge locally or open one PR                  |
-| `fixRounds`    | `0` to `5`                | `2`        | Fix rounds per package before Opus decides    |
-| `orchestrator` | `opus`, `sonnet`          | `opus`     | Model `start` passes to `claude --model`      |
-| `claudeCoder`  | `sonnet`, `opus`, `haiku` | `sonnet`   | Model for Claude coder subagents              |
-| `claudeAgents` | integer, 1 or more        | `3`        | Most Claude subagents at once                 |
-| `geminiAgents` | integer, 1 or more        | `2`        | Most agy runs at once                         |
-| `geminiCoder`  | `neon`, `hydrogen`        | `neon`     | agy model for code packages and cross-reviews |
-| `geminiBulk`   | `hydrogen`, `neon`        | `hydrogen` | agy model for bulk work: boilerplate, tests   |
+| Field               | Values                    | Default                    | Meaning                                       |
+| ------------------- | ------------------------- | -------------------------- | --------------------------------------------- |
+| `endMode`           | `merge`, `pr`             | `merge`                    | Merge locally or open one PR                  |
+| `fixRounds`         | `0` to `5`                | `2`                        | Fix rounds per package before Opus decides    |
+| `orchestrator`      | `opus`, `sonnet`          | `opus`                     | Model `start` passes to `claude --model`      |
+| `claudeCoder`       | `sonnet`, `opus`, `haiku` | `sonnet`                   | Model for Claude coder subagents              |
+| `claudeAgents`      | integer, 1 or more        | `3`                        | Most Claude subagents at once                 |
+| `geminiCoder`       | Gemini slug, see below    | `gemini-4-neon-high`       | agy model for code packages and cross-reviews |
+| `geminiCoderAgents` | integer, 1 or more        | `2`                        | Most `geminiCoder` runs at once               |
+| `geminiBulk`        | Gemini slug, see below    | `gemini-4-hydrogen-medium` | agy model for bulk work: boilerplate, tests   |
+| `geminiBulkAgents`  | integer, 1 or more        | `2`                        | Most `geminiBulk` runs at once                |
 
-The Gemini slugs are placeholders until `agy models` names the real ones.
+Gemini slugs are the Google models `agy models` lists, effort included: `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-4-carbon-{low,medium,high}`, `gemini-4-argon-{low,medium,high}`, `gemini-4-hydrogen-{low,medium,high,xhigh}` and `gemini-3.8-flash-{low,medium,high}`. Carbon needs Google AI Ultra.
 
 ### `~/.cg/` and skill sharing
 
@@ -226,7 +227,7 @@ One file per package, `.agents/tasks/<nn>-<slug>.md`:
 ```md
 # <id>: <title>
 
-Implementer: neon | hydrogen | sonnet
+Implementer: gemini-coder | gemini-bulk | sonnet
 Skills: <e.g. tdd, ponytail>
 Goal: <what this package delivers and why>
 Files: <files it will likely touch>

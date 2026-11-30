@@ -48,7 +48,7 @@ function summary(list: Task[]): string | undefined {
 }
 
 const target = (implementer: string) =>
-	implementer === "sonnet" ? "neon" : "sonnet";
+	implementer === "sonnet" ? "gemini-coder" : "sonnet";
 
 function statusColor(status: string): string {
 	if (status === "in progress" || status.startsWith("fix"))

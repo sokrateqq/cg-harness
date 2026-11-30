@@ -2,7 +2,8 @@ import { expect, test } from "claude-code/testing";
 
 const files: Record<string, string> = {
 	"T1.md": "# T1: config parser\n\nImplementer: sonnet\nStatus: done\n",
-	"T2.md": "# T2: launcher footer\n\nImplementer: neon\nStatus: in progress\n",
+	"T2.md":
+		"# T2: launcher footer\n\nImplementer: gemini-coder\nStatus: in progress\n",
 	"T10.md":
 		"# T10: setup check\n\nImplementer: sonnet\nStatus: fix (round 1)\n",
 	"plan.md": "# Plan\n\nNo task fields here.\n",
@@ -76,7 +77,7 @@ test("the panel lists tasks and reassigns to the other side", async ($, on) => {
 		},
 	});
 	expect((await band.find({ type: "Text", text: /^cg/ }))?.text).toBe(
-		"cg  3 tasks · 1 at neon · 1 in fix",
+		"cg  3 tasks · 1 at gemini-coder · 1 in fix",
 	);
 	await band.unmount();
 });
